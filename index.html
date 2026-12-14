@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Points de revente HP</title>
+<style>
+/* carte à onglets, zoom, points dorés, zones rouges, fiche photo */
+:root{--bg:#070b14;--panel:#111827;--fg:#e8edf5;--mute:#93a0b6;--line:#26314a;--gold:#ffc21a;--red:#ef4b50;--ink:#10131a;color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.4 system-ui,sans-serif;padding-block:14px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+main{max-width:1600px;margin:0 auto;display:flex;flex-direction:column;gap:10px}
+header{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:flex-end;justify-content:space-between;padding-bottom:10px;border-bottom:3px solid var(--gold)}
+h1{margin:0;font-size:22px;line-height:1.15}
+.sub{margin:2px 0 0;color:var(--mute);font-size:14px}
+.bar,.tabs{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.bar{justify-content:space-between}
+button,input,a.btn{font:inherit;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:6px 12px;text-decoration:none}
+button,a.btn{cursor:pointer}
+button:focus-visible,input:focus-visible,a.btn:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.tabs button[aria-pressed=true]{border-color:var(--gold);color:var(--gold)}
+#view{position:relative;overflow:hidden;width:100%;height:min(78vh,52vw);min-height:360px;border:1px solid var(--line);border-radius:8px;background:#081831;touch-action:none;cursor:grab;user-select:none}
+#img,#zsvg{position:absolute;left:0;top:0;max-width:none;transform-origin:0 0;pointer-events:none}
+.pin{position:absolute;transform:translate(-50%,-50%);min-width:26px;height:24px;padding:0 6px;border-radius:12px;background:var(--gold);color:var(--ink);border:2px solid var(--ink);font-size:11px;font-weight:700;line-height:1;white-space:nowrap}
+.pin.zone{background:var(--red);color:#fff;border-color:#fff;min-width:24px;padding:0}
+.pin:hover,.pin.hi{transform:translate(-50%,-50%) scale(1.35);z-index:3}
+.pin.off{opacity:.15;pointer-events:none}
+#view.small .pin{min-width:20px;height:18px;font-size:9px;padding:0 3px;border-width:1px}
+#tip{position:absolute;z-index:4;transform:translate(-50%,calc(-100% - 20px));background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:3px 8px;white-space:nowrap;pointer-events:none}
+@media (max-width:700px){#view{height:64vh}}
+.zoom{position:absolute;right:8px;bottom:8px;display:flex;gap:6px;z-index:5}
+.zoom button{min-width:38px;font-weight:700}
+#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:8px}
+#list button{display:flex;gap:10px;align-items:center;width:100%;text-align:left;padding:8px 10px}
+#list .num{flex:none;min-width:34px;height:30px;display:grid;place-items:center;border-radius:15px;background:var(--gold);color:var(--ink);font-weight:700;font-size:13px}
+#list .txt{flex:1;min-width:0}
+#list .txt b{display:block}
+#list .txt small{display:block;color:var(--mute)}
+#list .cp{flex:none;text-align:right;color:var(--gold);font-weight:700;font-size:18px;font-variant-numeric:tabular-nums}
+#list .cp small{display:block;color:var(--mute);font-size:10px;font-weight:400;letter-spacing:.08em}
+#list .zonecard{border-style:dashed;border-color:var(--red)}
+#list .zonecard .num{background:var(--red);color:#fff}
+.foot{color:var(--mute);font-size:13px}
+dialog{padding:0;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--fg);width:min(1100px,calc(100% - 16px),140vh)}
+dialog::backdrop{background:rgba(0,0,0,.8)}
+dialog img{display:block;width:100%;aspect-ratio:16/9;background:#000;object-fit:contain}
+dialog .zn{padding:20px 16px;color:var(--mute)}
+.dh{display:flex;gap:8px;align-items:center;padding:10px 12px;flex-wrap:wrap}
+.dh h2{margin:0;font-size:19px;flex:1;min-width:0}
+.dh small{display:block;color:var(--mute);font-size:13px;font-weight:400}
+.dh .cp{color:var(--gold);font-weight:700;font-size:22px;font-variant-numeric:tabular-nums}
+</style>
+</head>
+<body>
+<main>
+<header><div><h1>Points de revente de véhicules volés</h1><p class="sub">Highway Patrol</p></div></header>
+<div class="bar"><div class="tabs" id="tabs" hidden></div><input id="q" type="search" placeholder="Nom, lieu ou CP" aria-label="Chercher un point"></div>
+<div id="view"><img id="img" alt="Carte" draggable="false"><svg id="zsvg" aria-hidden="true"></svg><div id="tip" hidden></div>
+<div class="zoom"><button id="in" aria-label="Zoomer">+</button><button id="out" aria-label="Dézoomer">−</button></div></div>
+<div id="list"></div>
+<p class="foot" id="foot"></p>
+</main>
+<dialog id="d" aria-labelledby="t"><div class="dh"><h2><span id="t"></span><small id="sd"></small></h2><span class="cp"><small id="cpl" style="font-size:10px;letter-spacing:.08em;text-align:right">CP</small><span id="cpv"></span></span><button id="x">Fermer</button></div>
+<img id="ph" alt=""><p class="zn" id="zn" hidden>Une revente a été signalée dans cette zone, mais on ne connaît pas encore l'emplacement exact.</p>
+<div class="dh"><button id="prev">← Précédent</button><button id="next">Suivant →</button><button id="see">Voir sur la carte</button></div></dialog>
+<script>
+const MAPS=[{"id":"carte","name":"Carte","img":"carte.jpg","W":2720,"H":2310,"pts":[{"id":"S1","n":"Parking Musée","d":"San Andreas Avenue","cp":"361","x":1599.6,"y":1609.8,"ph":"photos/S1.jpg"},{"id":"S2","n":"Arrière Bennys","d":"Strawberry","cp":"222","x":1631.2,"y":1764.8,"ph":"photos/S2.jpg"},{"id":"S3","n":"Observatoire","d":"Parking de l'observatoire","cp":"","x":1617.4,"y":1179.7,"ph":"photos/S3.jpg"},{"id":"S4","n":"Kortz Center","d":"Parking Kortz Center","cp":"514","x":1168.7,"y":1400.1,"ph":"photos/S4.jpg"},{"id":"S5","n":"Plage Alcatraz","d":"Côte Sud-Est du Noose","cp":"","x":2366.2,"y":1628.7,"ph":"photos/S5.jpg"},{"id":"N1","n":"Sandy Shores","d":"Raquette aérodrome","cp":"772","x":2188.2,"y":659.5,"ph":"photos/N1.jpg"},{"id":"N2","n":"Motel Route 68","d":"En face de la Fleeca","cp":"742","x":1971.0,"y":842.0,"ph":"photos/N2.jpg"},{"id":"N3","n":"Route 68","d":"À l'arrière de la bijouterie","cp":"743","x":1850.0,"y":810.5,"ph":"photos/N3.jpg"},{"id":"N4","n":"Maison en bois","d":"Au-dessus de la chapelle","cp":"809","x":1644.5,"y":868.5,"ph":"photos/N4.jpg"},{"id":"N5","n":"Ancienne ferme populaire","d":"Grapeseed","cp":"884","x":2308.5,"y":381.0,"ph":"photos/N5.jpg"},{"id":"N6","n":"3 Silos Redwood","d":"LSF","cp":"779","x":2388.2,"y":441.0,"ph":"photos/N6.jpg"},{"id":"N7","n":"Parc d'éoliennes","d":"Ron Alternates","cp":"720","x":2214.2,"y":972.2,"ph":"photos/N7.jpg"},{"id":"N8","n":"Entrepôt bleu","d":"Au nord de Lombardt Bay, derrière la banque","cp":"","x":1525.6,"y":393.3,"ph":"photos/N8.jpg"},{"id":"N9","n":"Bâtiment rouge","d":"Nord-ouest de Roxwood, à l'ouest de l'autoroute","cp":"","x":1304.4,"y":266.8,"ph":"photos/N9.jpg"},{"id":"N10","n":"Grange en bois","d":"Près d'Harmony, au nord de Baytree Canyon Road","cp":"729","x":1750.6,"y":937.6,"ph":"photos/N10.jpg"}],"zones":[{"id":"A","n":"Roxwood, centre-ville","poly":[[1325.0,162.5],[1342.5,360.0],[1355.0,372.5],[1425.0,380.0],[1490.0,367.5],[1502.5,345.0],[1502.5,297.5],[1470.0,152.5]],"x":1413.3,"y":264.9},{"id":"B","n":"Marina Beach et Marina Docks","poly":[[1402.5,480.0],[1365.0,465.0],[1315.0,467.5],[1195.0,585.0],[1187.5,627.5],[1210.0,655.0],[1215.0,695.0],[1257.5,695.0],[1275.0,677.5],[1365.0,682.5],[1377.5,610.0],[1417.5,607.5]],"x":1308.0,"y":583.2}]}],$=i=>document.getElementById(i);
+const V=$('view'),I=$('img'),Z=$('zsvg'),D=$('d');
+let cm=0,s=1,tx=0,ty=0,cur=0,pins=[],zpins=[],rows=[],pend=null;
+const M=()=>MAPS[cm];
+const fitS=()=>Math.min(V.clientWidth/M().W,V.clientHeight/M().H);
+const maxS=()=>Math.max(4,fitS()*8);
+function clamp(){const w=M().W*s,h=M().H*s,vw=V.clientWidth,vh=V.clientHeight;
+ tx=w<=vw?(vw-w)/2:Math.min(0,Math.max(vw-w,tx));ty=h<=vh?(vh-h)/2:Math.min(0,Math.max(vh-h,ty))}
+function draw(){clamp();const t='translate('+tx+'px,'+ty+'px) scale('+s+')';I.style.transform=t;Z.style.transform=t;
+ V.classList.toggle('small',V.clientWidth<700);
+ M().pts.forEach((p,i)=>{pins[i].style.left=tx+p.x*s+'px';pins[i].style.top=ty+p.y*s+'px'});
+ M().zones.forEach((z,i)=>{zpins[i].style.left=tx+z.x*s+'px';zpins[i].style.top=ty+z.y*s+'px'});
+ $('tip').hidden=true}
+function zoomAt(f,x,y){const n=Math.min(maxS(),Math.max(fitS(),s*f));tx=x-(x-tx)*n/s;ty=y-(y-ty)*n/s;s=n;draw()}
+function frame(list){const xs=list.map(p=>p.x),ys=list.map(p=>p.y),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
+ s=Math.min(maxS(),Math.max(fitS(),Math.min((V.clientWidth-80)/(x1-x0+60),(V.clientHeight-80)/(y1-y0+60))));
+ tx=V.clientWidth/2-(x0+x1)/2*s;ty=V.clientHeight/2-(y0+y1)/2*s;draw()}
+function whole(){s=fitS();draw()}
+function tip(txt,x,y){const t=$('tip');t.textContent=txt;t.style.left=tx+x*s+'px';t.style.top=ty+y*s+'px';t.hidden=false}
+function fiche(p,z){
+ $('t').textContent=z?('Zone '+p.id+' · '+p.n):(p.id+' · '+p.n);
+ $('sd').textContent=z?'Revente signalée':p.d;
+ $('cpv').textContent=(!z&&p.cp)?p.cp:'';$('cpl').hidden=!(!z&&p.cp);
+ $('ph').hidden=!!z;$('zn').hidden=!z;
+ if(!z){$('ph').src=p.ph;$('ph').alt=p.n}
+ $('prev').hidden=$('next').hidden=!!z;$('see').hidden=false;
+ if(!D.open)D.showModal()}
+function open_(i){cur=(i+M().pts.length)%M().pts.length;fiche(M().pts[cur],false)}
+function openZone(i){cur=i;fiche(M().zones[i],true)}
+function build(){
+ V.querySelectorAll('.pin').forEach(e=>e.remove());pins=[];zpins=[];rows=[];$('list').textContent='';
+ const m=M();I.src=m.img;I.style.width=m.W+'px';I.style.height=m.H+'px';
+ Z.setAttribute('width',m.W);Z.setAttribute('height',m.H);Z.setAttribute('viewBox','0 0 '+m.W+' '+m.H);Z.textContent='';
+ m.zones.forEach(z=>{const p=document.createElementNS('http://www.w3.org/2000/svg','polygon');p.setAttribute('points',z.poly.map(a=>a.join(',')).join(' '));p.setAttribute('fill','rgba(239,75,80,.22)');p.setAttribute('stroke','#ef4b50');p.setAttribute('stroke-width','3');p.setAttribute('vector-effect','non-scaling-stroke');Z.append(p)});
+ m.pts.forEach((p,i)=>{const b=document.createElement('button');b.className='pin';b.textContent=p.id;b.setAttribute('aria-label',p.id+' '+p.n);
+  b.onclick=()=>open_(i);b.onpointerenter=e=>{if(e.pointerType==='mouse')tip(p.n,p.x,p.y)};b.onpointerleave=()=>$('tip').hidden=true;V.append(b);pins.push(b);
+  const li=document.createElement('button');li.innerHTML='<span class="num"></span><span class="txt"><b></b><small></small></span>'+(p.cp?'<span class="cp"><small>CP</small><span></span></span>':'');
+  li.querySelector('.num').textContent=p.id;li.querySelector('b').textContent=p.n;li.querySelector('small').textContent=p.d;if(p.cp)li.querySelector('.cp span').textContent=p.cp;
+  li.onclick=()=>open_(i);li.onpointerenter=()=>b.classList.add('hi');li.onpointerleave=()=>b.classList.remove('hi');$('list').append(li);rows.push(li)});
+ m.zones.forEach((z,i)=>{const b=document.createElement('button');b.className='pin zone';b.textContent=z.id;b.setAttribute('aria-label','Zone '+z.id+' '+z.n);
+  b.onclick=()=>openZone(i);b.onpointerenter=e=>{if(e.pointerType==='mouse')tip('Zone '+z.id+' · '+z.n,z.x,z.y)};b.onpointerleave=()=>$('tip').hidden=true;V.append(b);zpins.push(b);
+  const li=document.createElement('button');li.className='zonecard';li.innerHTML='<span class="num"></span><span class="txt"><b></b><small>Revente signalée, position exacte inconnue</small></span>';
+  li.querySelector('.num').textContent=z.id;li.querySelector('b').textContent='Zone à localiser · '+z.n;li.onclick=()=>openZone(i);$('list').append(li)});
+ $('foot').textContent=m.pts.length+' points confirmés'+(m.zones.length?' · '+m.zones.length+' zones à localiser':'')+' · Mis à jour le 14/12/2026'}
+function setMap(i,keep){cm=i;[...$('tabs').children].forEach((b,k)=>b.setAttribute('aria-pressed',k===i));build();$('q').value=keep?$('q').value:'';whole()}
+const norm=t=>t.normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/’/g,"'").toLowerCase();
+const hit=(p,q)=>!q||norm(p.n+' '+p.d+' '+p.id).includes(q)||(p.cp&&p.cp===q);
+function search(){const q=norm($('q').value.trim());
+ if(q&&!MAPS[cm].pts.some(p=>hit(p,q))){const k=MAPS.findIndex(m=>m.pts.some(p=>hit(p,q)));if(k>=0&&k!==cm){setMap(k,true);location.hash=MAPS[k].id}}
+ M().pts.forEach((p,i)=>{const ok=hit(p,q);rows[i].hidden=!ok;pins[i].classList.toggle('off',!ok)});
+ const f=M().pts.filter(p=>hit(p,q));q&&f.length?frame(f):whole()}
+if(MAPS.length>1)MAPS.forEach((m,i)=>{const b=document.createElement('button');b.textContent=m.name+' ('+m.pts.length+')';b.setAttribute('aria-pressed','false');b.onclick=()=>{location.hash=m.id;setMap(i)};$('tabs').append(b)});
+$('q').oninput=search;
+$('q').onkeydown=e=>{if(e.key!=='Enter')return;const q=norm($('q').value.trim()),i=M().pts.findIndex(p=>hit(p,q));if(q&&i>=0)open_(i)};
+const pt=new Map(),rel=e=>{const r=V.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}};
+V.onpointerdown=e=>{if(e.target.closest('button'))return;V.setPointerCapture(e.pointerId);pt.set(e.pointerId,rel(e))};
+V.onpointermove=e=>{if(!pt.has(e.pointerId))return;const a=pt.get(e.pointerId),b=rel(e);
+ if(pt.size===2){const o=[...pt].find(([id])=>id!==e.pointerId)[1],d0=Math.hypot(a.x-o.x,a.y-o.y),d1=Math.hypot(b.x-o.x,b.y-o.y);if(d0)zoomAt(d1/d0,(b.x+o.x)/2,(b.y+o.y)/2)}
+ else{tx+=b.x-a.x;ty+=b.y-a.y;draw()}
+ pt.set(e.pointerId,b)};
+V.onpointerup=V.onpointercancel=e=>pt.delete(e.pointerId);
+V.addEventListener('wheel',e=>{e.preventDefault();const p=rel(e);zoomAt(Math.exp(-e.deltaY*.0015),p.x,p.y)},{passive:false});
+$('in').onclick=()=>zoomAt(1.5,V.clientWidth/2,V.clientHeight/2);
+$('out').onclick=()=>zoomAt(1/1.5,V.clientWidth/2,V.clientHeight/2);
+$('x').onclick=()=>D.close();$('prev').onclick=()=>open_(cur-1);$('next').onclick=()=>open_(cur+1);
+$('see').onclick=()=>{D.close();const z=!$('zn').hidden,p=z?M().zones[cur]:M().pts[cur];s=Math.min(maxS(),Math.max(2,fitS()*3));tx=V.clientWidth/2-p.x*s;ty=V.clientHeight/2-p.y*s;draw();V.scrollIntoView({block:'center'});
+ const b=z?zpins[cur]:pins[cur];b.classList.add('hi');setTimeout(()=>b.classList.remove('hi'),2500)};
+D.onclick=e=>{if(e.target===D)D.close()};
+D.onkeydown=e=>{if($('prev').hidden)return;if(e.key==='ArrowLeft')open_(cur-1);if(e.key==='ArrowRight')open_(cur+1)};
+const fromHash=()=>{const k=MAPS.findIndex(m=>m.id===location.hash.slice(1));return k<0?0:k};
+addEventListener('hashchange',()=>{const k=fromHash();if(k!==cm)setMap(k)});
+let lw=0;new ResizeObserver(()=>{if(V.clientWidth!==lw){lw=V.clientWidth;if(pins.length)whole()}}).observe(V);
+setMap(fromHash());
+</script>
+</body>
+</html>
